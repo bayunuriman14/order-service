@@ -1,0 +1,6 @@
+bin
+server
+*.md
+.git
+.env
+*.log

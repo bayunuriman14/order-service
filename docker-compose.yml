@@ -1,0 +1,43 @@
+services:
+  db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: indico
+      POSTGRES_PASSWORD: indico
+      POSTGRES_DB: indico
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./migrations:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U indico -d indico"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      DATABASE_URL: postgres://indico:indico@db:5432/indico?sslmode=disable
+      PORT: "8080"
+      WORKERS: "8"
+      GIN_MODE: release
+      BATCH_SIZE: "20000"
+      SETTLEMENT_FEE_BPS: "250"
+      MIGRATIONS_DIR: /app/migrations
+      AUTO_MIGRATE: "false"
+      JWT_SECRET: "dev-secret-change-in-production"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./settlements:/tmp/settlements
+
+volumes:
+  postgres_data:
